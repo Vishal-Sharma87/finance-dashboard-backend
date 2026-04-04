@@ -26,7 +26,9 @@ public class FinancialRecordService {
     private final FinancialRecordRepository recordRepository;
     private final UserRepository userRepository;
 
-    // helper centralized method to retrieve user email
+    /*
+     * get the currently logged-in user from the security context and look them up in the db
+     */
     private User getCurrentUser() {
         String email = SecurityContextHolder.getContext()
                 .getAuthentication().getName();
@@ -36,7 +38,9 @@ public class FinancialRecordService {
                 .orElseThrow(() -> new AppException("User not found", HttpStatus.NOT_FOUND));
     }
 
-    //to generate common response DTO from the DB entity
+    /*
+     * convert the heavy database entity into a clean response dto for the frontend
+     */
     private FinancialRecordResponse toResponse(FinancialRecord record) {
         return FinancialRecordResponse.builder()
                 .id(record.getId())
@@ -50,11 +54,12 @@ public class FinancialRecordService {
                 .build();
     }
 
-//    create a new record
+    /*
+     * map the request data into a new database entity, link it to the logged-in user, and save it
+     */
     public FinancialRecordResponse create(FinancialRecordRequest request) {
         User currentUser = getCurrentUser();
 
-//        request to Db entity mapping
         FinancialRecord record = FinancialRecord.builder()
                 .amount(request.getAmount())
                 .type(request.getType())
@@ -68,7 +73,9 @@ public class FinancialRecordService {
         return toResponse(recordRepository.save(record));
     }
 
-    // get all records with pagination and given filters
+    /*
+     * setup pagination to sort newest to oldest, then fetch records matching the filters
+     */
     public Page<FinancialRecordResponse> getAll(
             TransactionType type,
             String category,
@@ -77,7 +84,6 @@ public class FinancialRecordService {
             int page,
             int size) {
 
-//        creating Pageable object
         Pageable pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Direction.DESC, "date"));
 
@@ -86,7 +92,9 @@ public class FinancialRecordService {
                 .map(this::toResponse);
     }
 
-    // get a record by given id
+    /*
+     * find record by id, but ignore it if it is soft-deleted
+     */
     public FinancialRecordResponse getById(Long id) {
         FinancialRecord record = recordRepository.findById(id)
                 .filter(r -> !r.isDeleted())
@@ -95,16 +103,16 @@ public class FinancialRecordService {
         return toResponse(record);
     }
 
-    // update the record
+    /*
+     * find the existing record, overwrite its fields with the new request data, and save it back
+     */
     public FinancialRecordResponse update(Long id, FinancialRecordRequest request) {
 
-//        first check if the record with given id is present or not
         FinancialRecord record = recordRepository.findById(id)
                 .filter(r -> !r.isDeleted())
                 .orElseThrow(() -> new AppException(
                         "Record not found", HttpStatus.NOT_FOUND));
 
-//      covert the response fields into the given request filed
         record.setAmount(request.getAmount());
         record.setType(request.getType());
         record.setCategory(request.getCategory());
@@ -114,19 +122,16 @@ public class FinancialRecordService {
         return toResponse(recordRepository.save(record));
     }
 
+    /*
+     * find the record and flip its deleted flag to true instead of erasing it from the database
+     */
     public void delete(Long id) {
 
-//        check if the record is present or not or is deleted
         FinancialRecord record = recordRepository.findById(id)
                 .filter(r -> !r.isDeleted())
                 .orElseThrow(() -> new AppException(
                         "Record not found", HttpStatus.NOT_FOUND));
 
-        /*
-        * if found then set as deleted SOFT DELETE
-        * Boolean variable false
-        * meaning the record is marked as deleted not actually deleted
-        * */
         record.setDeleted(true);
         recordRepository.save(record);
     }
