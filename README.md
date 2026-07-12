@@ -42,29 +42,26 @@ Controller  →  Service  →  Repository  →  Database
 
 ### Prerequisites
 
-- Docker (for MySQL)
+- Docker
 - JDK 21
 - Maven 3.x
+- IntelliJ IDEA with [EnvFile plugin](https://plugins.jetbrains.com/plugin/7861-envfile)
 
-### 1. Start MySQL via Docker
+### 1. Configure Environment
 
 ```bash
-docker run --name finance-mysql \
-  -e MYSQL_ROOT_PASSWORD=root1234 \
-  -e MYSQL_DATABASE=financedb \
-  -p 3306:3306 \
-  -d mysql:8.0
+cp .env.example .env
 ```
 
-Hibernate manages the schema automatically via `ddl-auto: update`. No SQL scripts needed.
+Fill in your values in `.env`. The `.env.example` file documents all required variables.
 
 ### 2. Run the Application
 
-```bash
-mvn spring-boot:run
-```
+Open the project in IntelliJ, then hit **Run**.
 
-Server starts at `http://localhost:8080`.
+Spring Boot automatically starts the MySQL container via Docker Compose before the application boots. No manual `docker run` or `docker compose up` needed.
+
+Hibernate manages the schema automatically via `ddl-auto: update`. No SQL scripts needed.
 
 On first startup, `DataSeeder` bootstraps a default Admin account and logs the credentials to the console. This uses a single targeted `COUNT` query (`existsByRole`) rather than a full table scan — intentional for efficiency at any user table size.
 
@@ -72,6 +69,12 @@ On first startup, `DataSeeder` bootstraps a default Admin account and logs the c
 
 - Email: `admin@finance.com`
 - Password: `Admin@1234`
+
+### 3. Explore the API
+
+```
+http://localhost:8080/swagger-ui.html
+```
 
 ---
 
